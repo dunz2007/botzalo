@@ -1,0 +1,19 @@
+{
+  "botName": "ZCA",
+  "prefix": ".",
+  "admins": [
+    "10001",
+    "10002"
+  ],
+  "logging": [
+    "info",
+    "warn",
+    "error",
+    "success",
+    "debug"
+  ],
+  "logMemoryUsage": {
+    "enabled": true,
+    "interval": 60000
+  }
+}

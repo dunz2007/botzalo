@@ -1,0 +1,235 @@
+KAIROZLBOT — HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG
+==========================================
+Phiên bản module autodow2: 2.8.4
+Bản này hỗ trợ tự thiết lập tài khoản, FFmpeg tích hợp và trang QR
+có mật khẩu dùng trên Render. Xem mục 10 để triển khai Render.
+
+1. CHUẨN BỊ
+-----------
+- Cài Node.js 22 (bao gồm npm): https://nodejs.org/
+- Máy cần kết nối Internet khi cài thư viện và chạy bot.
+- Dùng Windows, Linux hoặc macOS có kiến trúc được các dependency hỗ trợ.
+- Không cần cài FFmpeg/FFprobe riêng trên máy hỗ trợ binary npm.
+
+Mở terminal hoặc PowerShell, kiểm tra:
+    node -v
+    npm -v
+
+2. GIẢI NÉN VÀ CÀI THƯ VIỆN
+---------------------------
+Giải nén ZIP. Mở terminal ngay trong thư mục KAIROZLBOT-dev chứa
+package.json (không mở terminal ở thư mục cha).
+
+Chạy:
+    npm install
+
+Đợi lệnh hoàn tất. Không dùng --ignore-scripts vì một số dependency cần
+script cài đặt, bao gồm FFmpeg. Không sao chép node_modules từ máy khác
+hệ điều hành hoặc kiến trúc.
+
+3. CẤU HÌNH API KEY
+-------------------
+File .env đã có sẵn trong thư mục gốc (cùng vị trí với package.json).
+Không cần sao chép hoặc tạo thêm file. Nếu nâng cấp bot cũ, giữ file .env
+đang dùng để không mất API key. Trên hệ điều hành ẩn dotfiles, hãy bật
+hiển thị file ẩn để thấy .env.
+
+Mở .env bằng trình soạn thảo và cấu hình:
+    GEMINI_API_KEY=
+    HEOHONG_API_KEY=YOUR_HEOHONG_API_KEY
+    AUTODOW2_AUTO=true
+
+- Thay YOUR_HEOHONG_API_KEY bằng API key Heohong của bạn.
+- GEMINI_API_KEY có thể để trống nếu không dùng tính năng AI.
+- AUTODOW2_AUTO=true: tự tải media khi nhận link được hỗ trợ.
+- AUTODOW2_AUTO=false: chỉ dùng lệnh tải media thủ công.
+- Không cần thêm FFMPEG_PATH, FFPROBE_PATH nếu binary npm hoạt động.
+- Không cần AUTODOW2_NATIVE_MEDIA hay AUTODOW2_NATIVE_FALLBACK.
+- QR_WEB_PASSWORD: đặt mật khẩu riêng mạnh từ 12 ký tự trở lên nếu muốn
+  mở trang QR trên trình duyệt. Nếu chỉ quét ảnh trên máy, để trống.
+- BOT_DB_PATH: tùy chọn đường dẫn file SQLite; để mặc định ở máy local.
+
+Không gửi file .env hoặc API key cho người không có quyền truy cập.
+
+4. TÀI KHOẢN ZALO ĐÃ CÓ SẴN
+---------------------------
+Thư mục src/configs/ đã có account.json mẫu cho một tài khoản bot:
+    accountId: bot_01
+    loginMethod: qr
+    role: ADMIN
+    isActive: true
+
+Không cần sửa hoặc điền cookie, IMEI, User-Agent để đăng nhập QR.
+Không cần chạy npm run acc-cli trước khi khởi động.
+
+Khi chạy npm start lần đầu, bot tự tạo SQLite database và nhập
+account.json nếu database chưa có bất kỳ tài khoản nào. Bot ghi dấu mốc
+thiết lập vào database cùng transaction nhập tài khoản.
+- Database đã có tài khoản (kể cả tài khoản bị tắt): giữ nguyên.
+- Sau khi thiết lập thành công: không nhập lại mẫu, kể cả khi đổi ID,
+  xóa tài khoản hoặc khởi động nhiều lần.
+- Nếu account.json thiếu, bị lỗi hoặc trống ở lần đầu, sửa file và chạy
+  lại; bot chưa đánh dấu thiết lập thành công.
+- Chỉ dùng npm run acc-cli khi cần quản lý/thêm/xóa tài khoản về sau.
+- Nếu có database từ bản cũ, sao lưu và dùng lại database đó.
+
+5. KHỞI CHẠY VÀ ĐĂNG NHẬP
+--------------------------
+Chạy:
+    npm start
+
+Lệnh trên tự build TypeScript rồi tạo database/nhập tài khoản lần đầu
+và khởi động bot nếu build thành công.
+Không cần chạy npm run build hoặc npm run acc-cli riêng.
+
+Ở lần chạy đầu tiên với mẫu QR, terminal báo đã tự động thêm 1 tài khoản
+và bot sẽ tạo ảnh QR. Mở ảnh:
+    src/common/assets/cache/qr_bot_01.png
+
+Dùng ứng dụng Zalo của tài khoản bot để quét QR và xác nhận đăng nhập.
+Đợi terminal thông báo tài khoản đã sẵn sàng và bot bắt đầu lắng nghe.
+
+Nếu QR hết hạn hoặc bị từ chối, bot tự tạo mã mới; không cần restart.
+Trên máy local, mở/đọc lại ảnh qr_bot_01.png để xem mã mới. Nếu đặt
+QR_WEB_PASSWORD, có thể vào http://127.0.0.1:3000/login rồi nhập tên
+admin và mật khẩu đã đặt. Trên web mã QR tự cập nhật. Khi quét mã xong,
+bot ẩn QR; tiếp tục xác nhận đăng nhập trên điện thoại.
+Nếu phiên đăng nhập được lưu thành công và còn hiệu lực, những lần chạy
+sau không cần quét QR lại.
+
+6. SỬ DỤNG BOT
+---------------
+Prefix của config.json đi kèm là dấu chấm (.).
+Dùng tài khoản Zalo khác nhắn tin với bot hoặc trong nhóm có bot:
+
+    .menu
+    .autodow2 <link>
+
+Hoặc gửi trực tiếp link được hỗ trợ (TikTok, Facebook, SoundCloud...)
+nếu đã bật AUTODOW2_AUTO.
+
+- Bot ưu tiên video/voice phát trực tiếp trong Zalo.
+- Video có tiếng không gửi thêm file nhạc riêng.
+- Nếu gửi video/voice trực tiếp thất bại nhưng đã tải được file, bot hỏi
+  có muốn nhận MP4/MP3 không; file chỉ được gửi sau khi người gửi link
+  thả cảm xúc xác nhận vào đúng tin nhắn hỏi.
+- Nếu voice gửi thành công, bot cũng có thể hỏi có muốn nhận MP3 không.
+- Yêu cầu xác nhận có hiệu lực 5 phút; bot sẽ thu hồi tin nhắn hỏi khi
+  xác nhận (phụ thuộc API Zalo).
+- Không gửi lại file nhiều lần khi người dùng thả cảm xúc trùng lặp.
+- Chỉ tải và chia sẻ nội dung bạn được phép sử dụng.
+
+7. QUẢN LÝ VÀ KHỞI ĐỘNG LẠI
+---------------------------
+- Dừng bot: Ctrl+C trong terminal.
+- Chạy lại: npm start
+- Không cần npm install lại trừ khi thư viện thay đổi.
+- Cấu hình prefix, tên bot và quản trị viên:
+      src/configs/config.json
+  Thay các UID admin mẫu trong trường admins bằng UID Zalo của người
+  quản trị mà bạn tin cậy. Không thêm UID của người lạ.
+  Role ADMIN của tài khoản bot và danh sách UID admins là hai thiết lập
+  khác nhau.
+- Sao lưu riêng:
+      .env
+      src/configs/config.json
+      src/database/bot.sqlite
+
+8. XỬ LÝ LỖI THƯỜNG GẶP
+-----------------------
+- npm không nhận lệnh: kiểm tra Node.js và mở lại terminal.
+- npm install lỗi: xem lỗi đầu tiên trong terminal, kiểm tra mạng,
+  phiên bản Node.js và hỗ trợ canvas/sqlite3 trên máy. Một số nền tảng
+  có thể cần công cụ hệ thống để biên dịch dependency native.
+- Bot không tạo QR: kiểm tra thông báo tự thiết lập tài khoản, account.json hợp lệ
+  và tài khoản đang isActive=true; kiểm tra lỗi đăng nhập trong terminal.
+- Bot không tải link: kiểm tra HEOHONG_API_KEY, AUTODOW2_AUTO và thử
+  lệnh .autodow2 <link>; link có thể hết hạn hoặc API không hỗ trợ.
+- FFmpeg lỗi: kiểm tra npm ls ffmpeg-static ffprobe-static và chạy:
+    node -e "console.log(require('ffmpeg-static')); console.log(require('ffprobe-static').path)"
+  Nếu cài đặt binary không hỗ trợ máy hoặc tải binary thất bại, có thể
+  dùng FFmpeg/FFprobe hệ thống và cấu hình FFMPEG_PATH, FFPROBE_PATH.
+- Nếu xuất hiện lỗi ZCA-JS không tương thích, bản module này đã được
+  kiểm thử với zca-js@2.0.0-beta.25. Có thể ghim đúng phiên bản:
+    npm install --save-exact zca-js@2.0.0-beta.25
+    npm start
+
+9. BẢO MẬT KHI CHIA SẺ SOURCE
+-----------------------------
+Bản gốc này chỉ chứa account.json mẫu và .env cấu hình mẫu với API key
+và mật khẩu QR trống; không chứa database tài khoản, cookie Zalo hoặc node_modules/dist.
+
+Sau khi tự đăng nhập và sử dụng:
+- Không chia sẻ .env, src/database/bot.sqlite, cookie, QR đăng nhập
+  hoặc account.json đã xuất dữ liệu từ database (acc-cli mục 2 hoặc 7).
+- Không công khai log chứa thông tin tài khoản hoặc mật khẩu QR.
+- Giữ lại LICENSE và thông tin tác giả gốc của dự án.
+
+
+10. TRIỂN KHAI TRÊN RENDER (WEB SERVICE)
+---------------------------------------
+Chuẩn bị repository riêng của bạn trên Git, đưa source lên repository
+nhưng KHÔNG đưa .env thật, cookie hoặc database lên Git. Các giá trị
+nhạy cảm được khai báo trong mục Environment của Render.
+
+A. Tạo Web Service
+- Chọn Node.js runtime và repository chứa bot.
+- Nếu source nằm trong thư mục KAIROZLBOT-dev bên trong repository,
+  đặt Root Directory là KAIROZLBOT-dev. Nếu package.json ở ngay gốc
+  repository thì để Root Directory trống.
+- Build Command: npm install
+- Start Command: npm start
+- Health Check Path: /healthz
+- Render tự cung cấp PORT; không cần thay đổi PORT hoặc hardcode cổng.
+- Nếu cần, chọn Node.js 22 qua biến NODE_VERSION=22 (hoặc phiên bản
+  Node.js 22 tương thích mà Render cung cấp).
+
+B. Environment
+Đặt các biến sau tại Dashboard của Render, không commit mật khẩu:
+    HEOHONG_API_KEY=<api key của bạn>
+    GEMINI_API_KEY=<để trống nếu không dùng AI>
+    AUTODOW2_AUTO=true
+    QR_WEB_PASSWORD=<mật khẩu mạnh do bạn tự đặt, ít nhất 12 ký tự>
+
+Không đưa giá trị mật khẩu lên URL, log hoặc chia sẻ cho người lạ.
+Mật khẩu này chỉ bảo vệ trang QR, không phải mật khẩu Zalo.
+Khi QR_WEB_PASSWORD trống/quá ngắn, trang QR bị khóa; bot vẫn có thể
+mở cổng health check để Render không chặn lúc đang chờ đăng nhập.
+
+C. Quét QR
+Sau khi deploy, mở HTTPS URL của service trên trình duyệt, thêm /login.
+Ví dụ: https://ten-bot.onrender.com/login
+Trình duyệt sẽ hỏi xác thực HTTP:
+    Username: admin
+    Password: mật khẩu QR_WEB_PASSWORD đã đặt trong Environment
+
+Quét QR bằng ứng dụng Zalo và xác nhận. Trang sẽ tự chuyển trạng thái
+đã quét, đang kết nối và đang hoạt động. QR cũ bị xóa khi hết hạn hoặc
+đã quét. Nếu QR hết hạn, bot tự tạo mã khác và trang tự cập nhật; không
+phải deploy lại hay tải ảnh từ server. ZCA-JS 2.0.0-beta.25 có cửa sổ
+chờ QR tối đa khoảng 100 giây; nếu Zalo từ chối mã sớm hơn, bot cũng thử
+làm mới. Nếu lỗi upstream liên tục, trang báo chưa kết nối; xem log riêng
+và kiểm tra mạng trước khi khởi động lại.
+
+D. Giữ phiên đăng nhập sau khi redeploy
+Render có filesystem tạm thời theo mặc định. Nếu gói dịch vụ hỗ trợ
+Persistent Disk, gắn ổ đĩa ở /var/data rồi đặt:
+    BOT_DB_PATH=/var/data/bot.sqlite
+File database này chứa phiên đăng nhập; không công khai hoặc chia sẻ.
+Nếu đã có database, giữ nguyên dữ liệu trên ổ đĩa và không import tài
+khoản mẫu lại.
+
+Render Free không hỗ trợ Persistent Disk, có thể ngủ sau 15 phút không
+có lưu lượng đến và có thể làm mất database khi restart, redeploy hoặc
+spin-down. Nếu dùng Free, có thể phải quét QR lại và không được bảo đảm
+chạy bot liên tục 24/7. Không có thao tác nào trong bot tự nâng gói hoặc
+vượt qua giới hạn của Render.
+
+Tài liệu Render:
+    https://render.com/docs/web-services
+    https://render.com/docs/free
+    https://render.com/docs/disks
+
+Khi chạy trên VPS, nếu mở cổng công khai bằng PORT thì cần HTTPS reverse
+proxy bảo vệ thông tin xác thực. Chỉ nhập mật khẩu QR trên HTTPS hoặc
+localhost. Người dùng local không cần PORT; web local mặc định 127.0.0.1:3000.
