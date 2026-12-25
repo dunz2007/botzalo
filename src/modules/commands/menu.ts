@@ -1,14 +1,16 @@
-import { API, Message } from "zca-js";
-import { BotContext, CommandModule } from "../../common/types";
+import type { API, Message } from "zca-js";
+import type { BotContext, CommandModule } from "../../common/types";
 import { RoleBotEnum, RoleUserEnum } from "../../common";
-import { isAdminMessage, isPublicRole } from "../../utils/admin-access.util";
+import { isAdminMessage } from "../../utils/admin-access.util";
+import { collectMenuRows, renderMenuImages } from "../../utils/menu-image.util";
+import { Logger } from "../../utils/logger.util";
 
 export default {
   config: {
     name: "menu",
-    version: "1.0.0",
+    version: "1.1.0",
     credits: "Hung dep trai",
-    description: "Hiển thị danh sách các lệnh có sẵn",
+    description: "Hiển thị danh sách lệnh bằng hình ảnh",
     tag: "Utility",
     usage: "menu",
     countDown: 10,
@@ -17,38 +19,39 @@ export default {
     self: true,
   },
 
-  run: async (
-    api: API,
-    context: BotContext,
-    event: Message,
-    args: string[]
-  ) => {
-    // Lấy danh sách commands từ handlerManager trong context
+  run: async (api: API, context: BotContext, event: Message) => {
     const commands = context.handlerManager?.getCommands();
-
     if (!commands || commands.size === 0) {
-      api.sendMessage(
-        "Không tìm thấy lệnh nào trong hệ thống.",
-        event.threadId
-      );
+      await api.sendMessage("Không tìm thấy lệnh nào trong hệ thống.", event.threadId, event.type);
       return;
     }
+    try {
+      const admin = isAdminMessage(api, context, event);
+      const prefix = context.appConfig.getConfig("prefix") || ".";
+      const rows = collectMenuRows(commands, prefix, admin);
+      if (!rows.length) {
+        await api.sendMessage("Không có lệnh nào khả dụng.", event.threadId, event.type);
+        return;
+      }
 
-    let menuMessage = "📋 DANH SÁCH CÁC LỆNH:\n\n";
-
-    // Duyệt qua tất cả commands đã load
-    for (const [commandName, command] of commands) {
-      if (!isPublicRole(command.config.roleUser) && !isAdminMessage(api, context, event)) continue;
-      const { name, description, usage, tag } = command.config;
-      menuMessage += `🔹 Tên: ${name}\n`;
-      menuMessage += `📝 Mô tả: ${description}\n`;
-      menuMessage += `💡 Cách dùng: ${usage}\n`;
-      menuMessage += `🏷️ Danh mục: ${tag}\n`;
-      menuMessage += "─────────────────\n";
+      // Gửi PNG native bằng Buffer có kích thước ảnh; không tạo file cache,
+      // không gửi danh sách dạng text và không cần người dùng xác nhận.
+      const pages = await renderMenuImages(rows, admin);
+      for (const [index, image] of pages.entries()) {
+        await api.sendMessage({
+          msg: "",
+          attachments: [{
+            data: image.data,
+            filename: `menu-${index + 1}.png`,
+            metadata: { totalSize: image.data.length, width: image.width, height: image.height },
+          }],
+        }, event.threadId, event.type);
+      }
+    } catch {
+      Logger.warn("[menu] Không thể tạo hoặc gửi ảnh menu.");
+      try {
+        await api.sendMessage("❌ Không tạo hoặc gửi được ảnh menu. Vui lòng thử lại.", event.threadId, event.type);
+      } catch { /* Không gửi lặp khi kết nối Zalo lỗi. */ }
     }
-
-    menuMessage += "\n💬 Sử dụng các lệnh theo cú pháp được chỉ định ở trên.";
-
-    api.sendMessage(menuMessage, event.threadId, event.type);
   },
 } as CommandModule;

@@ -7,7 +7,7 @@ export default {
     name: "4k",
     version: "1.0.0",
     credits: "Hung dep trai",
-    description: "Upscale hình ảnh",
+    description: "Tăng độ phân giải ảnh (đang phát triển)",
     tag: "AI",
     usage: "4k rep hình muốn upscale",
     countDown: 1,

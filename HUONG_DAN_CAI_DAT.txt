@@ -110,6 +110,8 @@ Prefix của config.json đi kèm là dấu chấm (.).
 Dùng tài khoản Zalo khác nhắn tin với bot hoặc trong nhóm có bot:
 
     .menu
+        Bot gửi ảnh PNG gồm cột lệnh bên trái, mô tả/cách dùng bên phải.
+        Menu chỉ hiển thị lệnh quản lý đối với admin được cấu hình.
     .uid
     .autodow2 <chữ và link>
 

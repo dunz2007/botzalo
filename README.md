@@ -137,7 +137,7 @@ Prefix mặc định là dấu chấm `.`.
 ### Người dùng thông thường
 
 - `.uid` — Xem UID Zalo của chính người gửi.
-- `.menu` — Hiển thị danh sách lệnh.
+- `.menu` — Gửi ảnh PNG hai cột (lệnh | mô tả và cách dùng). Ẩn lệnh quản lý với người dùng thường, tự phân trang khi danh sách dài; không cần cài thêm thư viện.
 - `.ai <câu hỏi>` — Chat Gemini (không thực thi thao tác quản lý; cần cấu hình AI).
 - `.4k` — Upscale ảnh (đang phát triển).
 - `.autodow2 <chữ và link>` — Tải media, hoặc gửi tin nhắn bất kỳ có URL hỗ trợ khi bật AUTODOW2_AUTO.
