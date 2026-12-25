@@ -39,10 +39,10 @@ class AccountCLI {
     });
     this.db = db;
     this.accountService = this.db.account;
-    this.accountsFilePath = path.join(process.cwd(), "src", 'configs', 'account.json');
+    this.accountsFilePath = path.join(process.cwd(), "src", 'configs', 'account.private.json');
   }
 
-  // Đọc dữ liệu từ file account.json
+  // Đọc dữ liệu từ file account.private.json
   private readAccountsFromFile(): AccountData[] {
     try {
       if (fs.existsSync(this.accountsFilePath)) {
@@ -50,21 +50,22 @@ class AccountCLI {
         return JSON.parse(data);
       }
     } catch (error) {
-      console.error('❌ Lỗi khi đọc file account.json:', error);
+      console.error('❌ Lỗi khi đọc file account.private.json:', error);
     }
     return [];
   }
 
-  // Ghi dữ liệu vào file account.json
+  // Ghi dữ liệu vào file account.private.json
   private writeAccountsToFile(accounts: AccountData[]): void {
     try {
       const dir = path.dirname(this.accountsFilePath);
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      fs.writeFileSync(this.accountsFilePath, JSON.stringify(accounts, null, 2), 'utf8');
+      fs.writeFileSync(this.accountsFilePath, JSON.stringify(accounts, null, 2), { encoding: 'utf8', mode: 0o600 });
+      if (process.platform !== 'win32') fs.chmodSync(this.accountsFilePath, 0o600);
     } catch (error) {
-      console.error('❌ Lỗi khi ghi file account.json:', error);
+      console.error('❌ Lỗi khi ghi file account.private.json:', error);
     }
   }
 
@@ -135,7 +136,7 @@ class AccountCLI {
 
     // Kiểm tra file đã tồn tại
     if (fs.existsSync(this.accountsFilePath)) {
-      const confirm = await this.question('File account.json đã tồn tại. Bạn có muốn ghi đè? (y/n): ');
+      const confirm = await this.question('File account.private.json đã tồn tại. Bạn có muốn ghi đè? (y/n): ');
       if (confirm.toLowerCase() !== 'y') {
         console.log('❌ Hủy tạo file mẫu.');
         return;
@@ -269,17 +270,17 @@ class AccountCLI {
     }
   }
 
-  // Thêm/Cập nhật tài khoản (đọc từ file account.json và lưu vào database)
+  // Thêm/Cập nhật tài khoản (đọc từ file account.private.json và lưu vào database)
   async addAccount(): Promise<void> {
     try {
       console.log('\n=== THÊM/CẬP NHẬT TÀI KHOẢN ===');
-      console.log('🔄 Đang đọc dữ liệu từ file account.json...');
+      console.log('🔄 Đang đọc dữ liệu từ file account.private.json...');
       
       // Đọc tài khoản từ file
       const accounts = this.readAccountsFromFile();
       
       if (accounts.length === 0) {
-        console.log('📋 Không có tài khoản nào trong file account.json.');
+        console.log('📋 Không có tài khoản nào trong file account.private.json.');
         console.log('💡 Bạn có thể tạo file mẫu (chọn 1) trước khi thêm tài khoản.');
         return;
       }

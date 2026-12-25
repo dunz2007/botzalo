@@ -1,7 +1,7 @@
 {
   "name": "kairozlbot",
   "version": "1.0.0",
-  "description": "Bot Zalo sử dụng zca-js",
+  "description": "Bot Zalo s\u1eed d\u1ee5ng zca-js",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc",
@@ -29,7 +29,8 @@
     "remove-markdown": "^0.6.2",
     "sqlite3": "^5.1.7",
     "typeorm": "^0.3.25",
-    "zca-js": "2.0.0-beta.25"
+    "zca-js": "2.4.0",
+    "sharp": "0.33.5"
   },
   "devDependencies": {
     "@types/mime-types": "^3.0.1",

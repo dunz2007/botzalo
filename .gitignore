@@ -142,8 +142,9 @@ vite.config.ts.timestamp-*
 *.sqlite
 src/database/bot.sqlite
 
-# Configuration files with sensitive data
-src/configs/account.json
+# account.json is the public, credential-free QR sample; commit it.
+# Never commit actual login credentials or Account CLI exports.
+/src/configs/account.private.json
 
 # QR code images
 *.png

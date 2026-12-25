@@ -1,10 +1,16 @@
 # KAIROZLBOT 🤖
 
-**Cài đặt lần đầu:** Xem [HUONG_DAN_CAI_DAT.txt](HUONG_DAN_CAI_DAT.txt). Bot tự nhập `src/configs/account.json` mẫu khi chạy `npm start` lần đầu với database trống; không cần Account CLI.
+**Cài đặt lần đầu:** Xem [HUONG_DAN_CAI_DAT.txt](HUONG_DAN_CAI_DAT.txt). Bot tự nhập `src/configs/account.json` mẫu khi chạy `npm start` lần đầu với database trống; không cần Account CLI. File mẫu QR không chứa bí mật và được phép commit lên GitHub; nếu thiếu file, bot vẫn có mẫu QR dự phòng tích hợp.
 
 **Render:** Đặt `QR_WEB_PASSWORD` (ít nhất 12 ký tự) và các API key trong Environment, dùng Build Command `npm install`, Start Command `npm start`, Health Check Path `/healthz`. Mở `/login` trên URL HTTPS (username `admin`, password là giá trị `QR_WEB_PASSWORD`). Bot tự tạo QR mới khi mã hết hạn và web tự cập nhật. Tham khảo mục 10 của hướng dẫn về Persistent Disk và giới hạn Render Free.
 
 Bot Zalo thông minh được xây dựng bằng TypeScript với thư viện ZCA-JS, hỗ trợ AI tích hợp và quản lý nhiều tài khoản.
+
+**Cập nhật SDK QR:** Sử dụng `zca-js@2.4.0` thay cho beta.25 để nhận bản
+sửa xử lý cookie/phiên đăng nhập; khai báo `sharp` và hàm đọc metadata ảnh
+cho API mới. Log phân biệt lỗi lấy phiên, kết nối API và lưu database mà
+không in cookie hoặc nội dung phản hồi nhạy cảm. Nếu Zalo yêu cầu xác
+nhận bảo mật bổ sung, hoàn thành trên ứng dụng chính thức.
 
 ## ✨ Tính năng chính
 
@@ -31,8 +37,8 @@ Bot Zalo thông minh được xây dựng bằng TypeScript với thư viện ZC
    ```
    Bot tự build và nhập account.json lần thiết lập database đầu tiên.
    Database đã có tài khoản sẽ không bị sửa, tài khoản mẫu không được
-   nhập lại sau khi đã thiết lập thành công. Nếu config thiếu/rỗng/lỗi,
-   sửa config và chạy lại. Quét QR tại
+   nhập lại sau khi đã thiết lập thành công. Khi thiếu cả file riêng và mẫu,
+   bot dùng mẫu QR tích hợp; cấu hình rỗng/lỗi cần được sửa. Quét QR tại
    `src/common/assets/cache/qr_bot_01.png`.
 
 ## 🤖 Quản lý tài khoản
@@ -44,6 +50,14 @@ Bot Zalo thông minh được xây dựng bằng TypeScript với thư viện ZC
 - ✅ **CLI quản lý**: Tool dòng lệnh để quản lý tài khoản
 
 ### Sử dụng Account CLI (quản lý tài khoản sau khi thiết lập, không bắt buộc lần đầu):
+
+CLI đọc/ghi `src/configs/account.private.json` (được Git bỏ qua). Không ghi cookie,
+IMEI, userAgent, proxy riêng vào `account.json`. Khi nâng cấp bản cũ mà
+`account.json` có dữ liệu thật/cấu hình tùy chỉnh, hãy sao lưu và đổi tên thành
+`account.private.json` trước khi chép bản mới. Đặt lại `account.json` bằng mẫu QR
+đi kèm. Nếu file bí mật đã từng được commit, chỉ thêm vào .gitignore không xóa
+được lịch sử; phải xử lý lịch sử Git và thay thế phiên đăng nhập đã lộ.
+
 ```bash
 # Quản lý tài khoản qua CLI
 npm run acc-cli
@@ -92,7 +106,7 @@ Bot hỗ trợ 2 phương thức đăng nhập:
 #### Bước 2: Cấu hình database
 
 1. Với database chưa thiết lập, cấu hình tài khoản đăng nhập cookie trong
-   `src/configs/account.json` (khai báo cookie, IMEI và userAgent hợp lệ),
+   `src/configs/account.private.json` (khai báo cookie, IMEI và userAgent hợp lệ),
    sau đó chạy `npm start`.
 2. Với database đã thiết lập, thêm hoặc cập nhật tài khoản bằng
    `npm run acc-cli`. Không chia sẻ dữ liệu đăng nhập cho người khác.

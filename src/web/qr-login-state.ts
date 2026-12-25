@@ -1,4 +1,4 @@
-export const QR_SDK_WINDOW_MS = 100_000; // zca-js beta.25 waits up to 100s
+export const QR_SDK_WINDOW_MS = 100_000; // zca-js 2.4.0 waits up to 100s
 
 export type QrStatus = "queued" | "starting" | "waiting-scan" | "scanned" | "refreshing" | "connecting" | "ready" | "error";
 export interface QrState {

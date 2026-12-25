@@ -131,3 +131,70 @@ test("failure while writing the completion marker rolls back imported accounts",
   await f.db.query("DROP TRIGGER fail_bootstrap");
   assert.deepEqual(await f.run(),{status:"imported",count:1});
 });
+
+// Test the exact default behavior used by npm start, not explicit-path imports.
+test("Git-ready default uses tracked account.json and does not import twice",async t=>{
+  const f=await setup(t);
+  f.write(sample);
+  const run=()=>bootstrapAccounts(f.db,undefined,path.dirname(f.file));
+  assert.deepEqual(await run(),{status:"imported",count:1});
+  const row=await f.accounts().findOneByOrFail({accountId:"bot_01"});
+  assert.equal(row.loginMethod,"qr");
+  assert.equal(row.cookie,null);
+  assert.deepEqual(await run(),{status:"already-completed",count:0});
+});
+
+test("fresh deployment without either account JSON still gets identical QR fallback",async t=>{
+  const f=await setup(t);
+  assert.equal(fs.existsSync(f.file),false);
+  const run=()=>bootstrapAccounts(f.db,undefined,path.dirname(f.file));
+  assert.deepEqual(await run(),{status:"imported",count:1});
+  const row=await f.accounts().findOneByOrFail({accountId:sampleAccount.accountId});
+  assert.equal(row.loginMethod,sampleAccount.loginMethod);
+  assert.equal(row.role,sampleAccount.role);
+  assert.equal(row.isActive,sampleAccount.isActive);
+  assert.equal(row.cookie,null);
+  assert.equal(row.expirationDate,null);
+  assert.deepEqual(JSON.parse(row.zaloConfig),sampleAccount.zaloConfig);
+  assert.deepEqual(JSON.parse(row.proxyConfig),sampleAccount.proxyConfig);
+  assert.deepEqual(await run(),{status:"already-completed",count:0});
+});
+
+test("private account file takes precedence without changing public QR sample",async t=>{
+  const f=await setup(t);
+  f.write(sample);
+  const privateFile=path.join(path.dirname(f.file),"account.private.json");
+  const custom={...sampleAccount,accountId:"private_test",loginMethod:"cookie",cookie:[{name:"test",value:"mock"}],imei:"mock-imei",userAgent:"mock-agent"};
+  fs.writeFileSync(privateFile,JSON.stringify([custom]));
+  assert.deepEqual(await bootstrapAccounts(f.db,undefined,path.dirname(f.file)),{status:"imported",count:1});
+  const row=await f.accounts().findOneByOrFail({accountId:"private_test"});
+  assert.deepEqual(JSON.parse(row.cookie),custom.cookie);
+  assert.equal(await f.accounts().count(),1);
+  assert.deepEqual(JSON.parse(fs.readFileSync(f.file,"utf8")),sample);
+});
+
+test("invalid or empty private config never silently starts default account",async t=>{
+  const f=await setup(t);
+  f.write(sample);
+  const privateFile=path.join(path.dirname(f.file),"account.private.json");
+  const run=()=>bootstrapAccounts(f.db,undefined,path.dirname(f.file));
+  fs.writeFileSync(privateFile,"malformed secret value");
+  await assert.rejects(run(),e=>/JSON hợp lệ/.test(e.message)&&!e.message.includes("secret value"));
+  fs.writeFileSync(privateFile,"[]");
+  assert.deepEqual(await run(),{status:"empty-file",count:0});
+  assert.equal(await f.accounts().count(),0);
+  assert.equal(await f.state().count(),0);
+});
+
+test("tracked sample refuses credentials, malformed public data and empty config",async t=>{
+  const f=await setup(t);
+  const run=()=>bootstrapAccounts(f.db,undefined,path.dirname(f.file));
+  f.write([{...sampleAccount,cookie:[{value:"secret public sample value"}]}]);
+  await assert.rejects(run(),e=>/account.private.json/.test(e.message)&&!e.message.includes("secret public sample value"));
+  fs.writeFileSync(f.file,"invalid");
+  await assert.rejects(run(),/JSON hợp lệ/);
+  f.write([]);
+  assert.deepEqual(await run(),{status:"empty-file",count:0});
+  assert.equal(await f.state().count(),0);
+  assert.equal(await f.accounts().count(),0);
+});

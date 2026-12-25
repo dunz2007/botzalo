@@ -70,13 +70,13 @@ async function startBot() {
       Logger.info("⚠️ Database chưa được cấu hình, sử dụng chế độ no-database");
     }
 
-    // Chỉ nhập account.json ở lần thiết lập database đầu tiên.
+    // Chỉ nhập cấu hình tài khoản (mẫu QR hoặc file riêng) khi database mới.
     // acc-cli vẫn dùng được khi quản trị viên muốn thêm tài khoản về sau.
     const accountBootstrap = await bootstrapAccounts(db.connection);
     if (accountBootstrap.status === "imported") {
-      Logger.success(`✅ Đã tự động thêm ${accountBootstrap.count} tài khoản từ account.json vào database.`);
+      Logger.success(`✅ Đã tự động thêm ${accountBootstrap.count} tài khoản từ cấu hình vào database.`);
     } else if (accountBootstrap.status === "missing-file" || accountBootstrap.status === "empty-file") {
-      Logger.warn("⚠️ Database chưa có tài khoản. Hãy bổ sung src/configs/account.json rồi chạy lại bot.");
+      Logger.warn("⚠️ Database chưa có tài khoản. Hãy kiểm tra account.private.json hoặc account.json rồi chạy lại bot.");
     } else {
       Logger.info("ℹ️ Đã thiết lập tài khoản trước đó, giữ nguyên database hiện tại.");
     }

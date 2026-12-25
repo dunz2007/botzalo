@@ -12,7 +12,8 @@ import {
   ZaloConfig,
   AccountConfig,
 } from "../common/types";
-import { loginQrWithAutoRefresh } from "../web/qr-auto-login";
+import { loginQrWithAutoRefresh, safeLoginDiagnostic } from "../web/qr-auto-login";
+import { getZaloImageMetadata } from "../utils/zalo-image-metadata.util";
 import { qrLoginRegistry } from "../web/qr-login-state";
 import { DatabaseManager } from "../database";
 import { Logger } from "../utils/logger.util";
@@ -39,9 +40,10 @@ export class KairoZLBot {
 
     // Cấu hình proxy nếu có
     const zaloConfig: any = {
-      selfListen: config.selfListen || false,
-      checkUpdate: config.checkUpdate || true,
-      logging: config.logging || true,
+      selfListen: config.selfListen ?? false,
+      checkUpdate: config.checkUpdate ?? true,
+      logging: config.logging ?? true,
+      imageMetadataGetter: getZaloImageMetadata,
     };
 
     if (proxyConfig?.enabled && proxyConfig.url) {
@@ -121,6 +123,7 @@ export class KairoZLBot {
     options: LoginWithQR = {},
     callback?: (event: LoginQRCallbackEvent) => void
   ) {
+    let stage = "SDK đăng nhập QR";
     try {
       Logger.info(`📱 [${this.accountId}] Đang tạo QR Code để đăng nhập...`);
 
@@ -143,6 +146,8 @@ export class KairoZLBot {
         const { api, loginInfo } = await loginQrWithAutoRefresh(
           this.zalo, qrOptions, originalId, qrLoginRegistry
         );
+        stage = "lưu phiên vào SQLite";
+        Logger.info(`✅ [${originalId}] SDK đã đăng nhập đầy đủ, đang lưu phiên vào SQLite.`);
         const realAccId = api.getOwnId() || originalId;
         await this.db.account.update({ accountId: originalId }, {
           accountId: realAccId,
@@ -158,7 +163,7 @@ export class KairoZLBot {
       Logger.info(`✅ [${this.accountId}] Đăng nhập thành công bằng QR Code!`);
       return this.api;
     } catch (error) {
-      Logger.error(`❌ [${this.accountId}] Lỗi đăng nhập QR hoặc lưu phiên đăng nhập. Kiểm tra cấu hình, mạng và database.`);
+      Logger.error(`❌ [${this.accountId}] Lỗi ở bước ${stage}: ${safeLoginDiagnostic(error)}.`);
       throw error;
     }
   }

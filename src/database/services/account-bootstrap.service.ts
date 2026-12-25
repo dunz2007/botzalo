@@ -7,6 +7,18 @@ import { RoleBotEnum } from "../../common/enums";
 
 const BOOTSTRAP_KEY = "account-json-v1";
 
+// Keep this safe QR-only fallback identical to the tracked account.json sample.
+// A deployment missing the template can still initialize a brand new database.
+const DEFAULT_QR_ACCOUNTS = [{
+  accountId: "bot_01",
+  loginMethod: "qr",
+  isActive: true,
+  role: RoleBotEnum.ADMIN,
+  exprirationDate: null,
+  zaloConfig: { selfListen: true, checkUpdate: false, logging: true },
+  proxyConfig: { enabled: false },
+}];
+
 export type AccountBootstrapResult =
   | { status: "imported"; count: number }
   | { status: "already-completed" | "existing-accounts" | "missing-file" | "empty-file"; count: 0 };
@@ -80,6 +92,34 @@ function parseRecords(raw: unknown): Partial<Account>[] {
   });
 }
 
+/** Read JSON without exposing credential values from an invalid private file. */
+async function readConfigFile(filePath: string): Promise<unknown> {
+  let file: string;
+  try {
+    file = await fs.readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw new BootstrapConfigError("Không đọc được cấu hình tài khoản.");
+  }
+  try { return JSON.parse(file.replace(/^\uFEFF/, "")); }
+  catch { throw new BootstrapConfigError("File cấu hình tài khoản không phải JSON hợp lệ."); }
+}
+
+function assertPublicQrSample(raw: unknown): void {
+  if (!Array.isArray(raw)) return; // parseRecords generates the normal validation error.
+  for (const account of raw) {
+    if (!isObject(account)) continue;
+    // The tracked file is a QR-only template. Custom/credential configuration
+    // belongs in account.private.json, which remains excluded from Git.
+    if (account["loginMethod"] !== "qr" ||
+        ["cookie", "imei", "userAgent"].some(key => key in account) ||
+        (isObject(account["proxyConfig"]) &&
+          (account["proxyConfig"]["enabled"] === true || "url" in account["proxyConfig"]))) {
+      throw new BootstrapConfigError("account.json chỉ dành cho mẫu QR không chứa thông tin đăng nhập. Chuyển cấu hình riêng sang account.private.json và không commit file đó.");
+    }
+  }
+}
+
 async function markCompleted(manager: EntityManager): Promise<void> {
   await manager.getRepository(AccountBootstrapState).insert({
     key: BOOTSTRAP_KEY, completedAt: new Date(),
@@ -89,11 +129,13 @@ async function markCompleted(manager: EntityManager): Promise<void> {
 /**
  * Chỉ bootstrap một lần trong vòng đời database. Transaction bảo đảm không
  * nhập dở dang, không ghi đè tài khoản cũ và giữ cả dấu mốc khi đổi/xóa ID.
- * Thiếu file hoặc mảng rỗng không đánh dấu để có thể bổ sung mẫu rồi chạy lại.
+ * Ưu tiên cấu hình riêng ngoài Git; nếu thiếu mẫu QR mặc định thì dùng mẫu tích hợp.
+ * Cấu hình được chỉ định rõ nhưng thiếu/rỗng/lỗi không đánh dấu hoàn tất.
  */
 export async function bootstrapAccounts(
   dataSource: DataSource,
-  filePath = path.join(process.cwd(), "src", "configs", "account.json"),
+  filePath?: string,
+  configDirectory = path.join(process.cwd(), "src", "configs"),
 ): Promise<AccountBootstrapResult> {
   try {
     return await dataSource.transaction(async manager => {
@@ -107,18 +149,20 @@ export async function bootstrapAccounts(
         await markCompleted(manager);
         return { status: "existing-accounts", count: 0 };
       }
-      let file: string;
-      try {
-        file = await fs.readFile(filePath, "utf8");
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-          return { status: "missing-file", count: 0 };
-        }
-        throw new BootstrapConfigError("Không đọc được src/configs/account.json.");
-      }
       let raw: unknown;
-      try { raw = JSON.parse(file.replace(/^\uFEFF/, "")); }
-      catch { throw new BootstrapConfigError("src/configs/account.json không phải JSON hợp lệ."); }
+      if (filePath !== undefined) {
+        raw = await readConfigFile(filePath);
+        if (raw === undefined) return { status: "missing-file", count: 0 };
+      } else {
+        // Never fall back after a malformed or deliberately empty private file.
+        // Only ENOENT permits the safe default.
+        raw = await readConfigFile(path.join(configDirectory, "account.private.json"));
+        if (raw === undefined) {
+          raw = await readConfigFile(path.join(configDirectory, "account.json"));
+          if (raw === undefined) raw = DEFAULT_QR_ACCOUNTS;
+          assertPublicQrSample(raw);
+        }
+      }
       const records = parseRecords(raw);
       if (!records.length) return { status: "empty-file", count: 0 };
 

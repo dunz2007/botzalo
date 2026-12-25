@@ -83,7 +83,7 @@ function show(rows, serverNow) {
  } else if(key===lastKey) { return; }
  lastKey=key;
  container.replaceChildren();
- if (!rows.length) {const c=el("article","card"); c.append(el("p","","Chưa có tài khoản đang khởi tạo. Kiểm tra account.json và nhật ký khởi động."));container.append(c);return;}
+ if (!rows.length) {const c=el("article","card"); c.append(el("p","","Chưa có tài khoản đang khởi tạo. Kiểm tra cấu hình tài khoản và nhật ký khởi động."));container.append(c);return;}
  rows.forEach(row => {
    const card=el("article","card"), head=el("div","card-head");
    const info=messages[row.status]||messages.starting;

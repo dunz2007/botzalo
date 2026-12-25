@@ -63,13 +63,19 @@ Không cần sửa hoặc điền cookie, IMEI, User-Agent để đăng nhập Q
 Không cần chạy npm run acc-cli trước khi khởi động.
 
 Khi chạy npm start lần đầu, bot tự tạo SQLite database và nhập
-account.json nếu database chưa có bất kỳ tài khoản nào. Bot ghi dấu mốc
+account.json nếu database chưa có bất kỳ tài khoản nào. File này được phép
+commit lên GitHub, chỉ chứa mẫu QR an toàn. Bot ghi dấu mốc
 thiết lập vào database cùng transaction nhập tài khoản.
 - Database đã có tài khoản (kể cả tài khoản bị tắt): giữ nguyên.
 - Sau khi thiết lập thành công: không nhập lại mẫu, kể cả khi đổi ID,
   xóa tài khoản hoặc khởi động nhiều lần.
-- Nếu account.json thiếu, bị lỗi hoặc trống ở lần đầu, sửa file và chạy
-  lại; bot chưa đánh dấu thiết lập thành công.
+- Nếu không có account.private.json và account.json bị thiếu, bot sử dụng
+  mẫu QR bot_01 tích hợp, không yêu cầu tạo file thủ công.
+- Nếu cấu hình hiện có bị lỗi hoặc trống, sửa rồi chạy lại; bot chưa đánh
+  dấu thiết lập thành công. Không tự bỏ qua cấu hình riêng có lỗi.
+- Nếu cần cấu hình cookie/proxy hoặc tài khoản riêng, dùng
+  src/configs/account.private.json; bot ưu tiên file này nếu tồn tại.
+  Account CLI đọc/ghi file riêng, không thay đổi mẫu QR đi kèm.
 - Chỉ dùng npm run acc-cli khi cần quản lý/thêm/xóa tài khoản về sau.
 - Nếu có database từ bản cũ, sao lưu và dùng lại database đó.
 
@@ -141,8 +147,14 @@ nếu đã bật AUTODOW2_AUTO.
 - npm install lỗi: xem lỗi đầu tiên trong terminal, kiểm tra mạng,
   phiên bản Node.js và hỗ trợ canvas/sqlite3 trên máy. Một số nền tảng
   có thể cần công cụ hệ thống để biên dịch dependency native.
-- Bot không tạo QR: kiểm tra thông báo tự thiết lập tài khoản, account.json hợp lệ
-  và tài khoản đang isActive=true; kiểm tra lỗi đăng nhập trong terminal.
+- Bot không tạo QR: kiểm tra thông báo tự thiết lập tài khoản, cấu hình riêng
+  (nếu có) hoặc account.json hợp lệ và tài khoản đang isActive=true;
+  kiểm tra lỗi đăng nhập trong terminal.
+- QR đã được xác nhận nhưng bot báo chưa kết nối: xem các dòng "Lỗi bước"
+  trong log để phân biệt lấy phiên Zalo, xác thực API hay lưu SQLite.
+  Nếu Zalo yêu cầu xác nhận bảo mật thêm, thực hiện trên ứng dụng chính
+  thức; không gửi cookie hoặc mật khẩu cho người khác. Bản SDK 2.4.0
+  đã cải thiện việc xử lý nhiều header Set-Cookie khi đăng nhập QR.
 - Bot không tải link: kiểm tra HEOHONG_API_KEY, AUTODOW2_AUTO và thử
   lệnh .autodow2 <link>; link có thể hết hạn hoặc API không hỗ trợ.
 - FFmpeg lỗi: kiểm tra npm ls ffmpeg-static ffprobe-static và chạy:
@@ -150,8 +162,8 @@ nếu đã bật AUTODOW2_AUTO.
   Nếu cài đặt binary không hỗ trợ máy hoặc tải binary thất bại, có thể
   dùng FFmpeg/FFprobe hệ thống và cấu hình FFMPEG_PATH, FFPROBE_PATH.
 - Nếu xuất hiện lỗi ZCA-JS không tương thích, bản module này đã được
-  kiểm thử với zca-js@2.0.0-beta.25. Có thể ghim đúng phiên bản:
-    npm install --save-exact zca-js@2.0.0-beta.25
+  kiểm thử với zca-js@2.4.0. Có thể ghim đúng phiên bản:
+    npm install --save-exact zca-js@2.4.0 sharp@0.33.5
     npm start
 
 9. BẢO MẬT KHI CHIA SẺ SOURCE
@@ -161,7 +173,15 @@ và mật khẩu QR trống; không chứa database tài khoản, cookie Zalo ho
 
 Sau khi tự đăng nhập và sử dụng:
 - Không chia sẻ .env, src/database/bot.sqlite, cookie, QR đăng nhập
-  hoặc account.json đã xuất dữ liệu từ database (acc-cli mục 2 hoặc 7).
+  hoặc src/configs/account.private.json đã xuất dữ liệu từ database
+  (acc-cli mục 2 hoặc 7). File riêng được .gitignore loại trừ.
+- account.json chỉ là mẫu QR an toàn, giữ nguyên và commit lên GitHub.
+- Khi nâng cấp bản cũ, nếu account.json chứa dữ liệu thật/cấu hình tùy
+  chỉnh, hãy sao lưu và đổi tên file đó thành account.private.json trước
+  khi chép bản mới. Khôi phục account.json bằng mẫu QR đi kèm.
+  Nếu file riêng đã được Git theo dõi, cần bỏ theo dõi (git rm --cached)
+  và không tiếp tục commit; nếu bí mật từng lộ, xử lý cả lịch sử Git và
+  thay thế phiên đăng nhập đã lộ.
 - Không công khai log chứa thông tin tài khoản hoặc mật khẩu QR.
 - Giữ lại LICENSE và thông tin tác giả gốc của dự án.
 
@@ -171,6 +191,10 @@ Sau khi tự đăng nhập và sử dụng:
 Chuẩn bị repository riêng của bạn trên Git, đưa source lên repository
 nhưng KHÔNG đưa .env thật, cookie hoặc database lên Git. Các giá trị
 nhạy cảm được khai báo trong mục Environment của Render.
+Khi Git add ., file src/configs/account.json mẫu sẽ được đưa lên GitHub;
+không cần git add -f, không cần tạo account.json trên GitHub thủ công.
+Có thể kiểm tra bằng git ls-files src/configs/account.json sau khi add.
+Không đưa account.private.json hoặc .env thật lên GitHub.
 
 A. Tạo Web Service
 - Chọn Node.js runtime và repository chứa bot.
@@ -206,7 +230,7 @@ Trình duyệt sẽ hỏi xác thực HTTP:
 Quét QR bằng ứng dụng Zalo và xác nhận. Trang sẽ tự chuyển trạng thái
 đã quét, đang kết nối và đang hoạt động. QR cũ bị xóa khi hết hạn hoặc
 đã quét. Nếu QR hết hạn, bot tự tạo mã khác và trang tự cập nhật; không
-phải deploy lại hay tải ảnh từ server. ZCA-JS 2.0.0-beta.25 có cửa sổ
+phải deploy lại hay tải ảnh từ server. ZCA-JS 2.4.0 có cửa sổ
 chờ QR tối đa khoảng 100 giây; nếu Zalo từ chối mã sớm hơn, bot cũng thử
 làm mới. Nếu lỗi upstream liên tục, trang báo chưa kết nối; xem log riêng
 và kiểm tra mạng trước khi khởi động lại.

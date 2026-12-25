@@ -94,7 +94,7 @@ function stateFor(api: API): BotState {
 
 async function sendText(api: API, event: Message, msg: string) {
   try {
-    // zca-js beta.25 không hỗ trợ quote của một số link preview (webchat).
+    // Một số phiên bản ZCA-JS không hỗ trợ quote của một số link preview (webchat).
     await api.sendMessage(
       typeof event.data.content === "string" ? { msg, quote: event.data } : { msg },
       event.threadId, event.type
