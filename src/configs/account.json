@@ -1,0 +1,17 @@
+[
+  {
+    "accountId": "bot_01",
+    "loginMethod": "qr",
+    "isActive": true,
+    "role": "ADMIN",
+    "exprirationDate": null,
+    "zaloConfig": {
+      "selfListen": true,
+      "checkUpdate": false,
+      "logging": true
+    },
+    "proxyConfig": {
+      "enabled": false
+    }
+  }
+]
