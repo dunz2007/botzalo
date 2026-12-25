@@ -9,6 +9,7 @@ import { fetchMediaData, selectMedia } from "../../utils/autodow-heohong.util";
 import { downloadMedia, parseURL, MediaDownloadError } from "../../utils/autodow-media.util";
 import { sendDownloadedMedia, NativeMediaError } from "../../utils/autodow-zalo.util";
 import { offerFileAttachment, handleFileConfirmation } from "../../utils/autodow-confirm.util";
+import { commandTokens, messageLinkText } from "../../utils/zalo-message-text.util";
 export { selectMedia } from "../../utils/autodow-heohong.util";
 
 // Giữ nguyên danh sách nền tảng của module gốc; chỉ so khớp hostname.
@@ -61,7 +62,7 @@ const states = new WeakMap<API, BotState>();
 
 export function findSupportedLink(text: unknown): Link | null {
   if (typeof text !== "string") return null;
-  const urls = text.match(/https?:\/\/[^\s<>"']+/gi) || [];
+  const urls = text.match(/https?:\/\/[^\s\u200b-\u200d\uFEFF<>"']+/gi) || [];
   for (const raw of urls) {
     const url = parseURL(raw.replace(/[)\]}>.,!?;]+$/g, ""));
     if (!url) continue;
@@ -71,16 +72,6 @@ export function findSupportedLink(text: unknown): Link | null {
     }
   }
   return null;
-}
-
-function messageText(event: Message): string {
-  const content = event.data.content;
-  if (typeof content === "string") return content;
-  if (!content || typeof content !== "object") return "";
-  // Zalo có thể gửi link dưới dạng preview thay vì tin nhắn text.
-  return [content.title, content.href, content.description]
-    .filter((item) => typeof item === "string")
-    .join(" ");
 }
 
 function stateFor(api: API): BotState {
@@ -130,7 +121,7 @@ async function processLink(api: API, event: Message, link: Link, automatic: bool
     const data = await fetchMediaData(link.url, key, link.platform);
     const selected = selectMedia(data?.medias, data?.platform || link.platform);
     if (!selected.length) {
-      if (!automatic) await sendText(api, event, "❌ Không tìm thấy media có thể tải từ link này.");
+      await sendText(api, event, "❌ Không tìm thấy media có thể tải từ link này.");
       return;
     }
 
@@ -192,7 +183,7 @@ async function processLink(api: API, event: Message, link: Link, automatic: bool
     }
   } catch {
     Logger.warn("[autodow2] Lỗi khi xử lý media.");
-    if (!automatic) await sendText(api, event, "❌ Không thể tải media. Kiểm tra link, API key hoặc thử lại sau.");
+    await sendText(api, event, "❌ Không thể tải media. Kiểm tra link, API key hoặc thử lại sau.");
   } finally {
     if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
     state.active--;
@@ -204,11 +195,11 @@ async function processLink(api: API, event: Message, link: Link, automatic: bool
 const command: GroupCommands = {
   config: {
     name: "autodow2",
-    version: "2.8.4",
+    version: "2.8.5",
     credits: "Lemon (chuyển đổi sang KAIROZLBOT)",
     description: "Tự động tải video, ảnh, MP3 từ link mạng xã hội",
     tag: "Tiện ích",
-    usage: "autodow2 <link> hoặc gửi link trực tiếp",
+    usage: "autodow2 <chữ và link> hoặc gửi tin nhắn có link",
     countDown: 3,
     roleUser: RoleUserEnum.ALL,
     roleBot: RoleBotEnum.FREE,
@@ -217,13 +208,13 @@ const command: GroupCommands = {
 
   onLoad: async () => {
     if (!process.env["HEOHONG_API_KEY"]?.trim()) Logger.warn("[autodow2] Chưa cấu hình HEOHONG_API_KEY.");
-    Logger.info("[autodow2] v2.8.4 | Native video/voice | Chỉ gửi file khi có reaction xác nhận.");
+    Logger.info("[autodow2] v2.8.5 | Native video/voice | Chỉ gửi file khi có reaction xác nhận.");
   },
 
   run: async (api, context, event, args) => {
-    const link = findSupportedLink(args.join(" ")) || findSupportedLink(messageText(event));
+    const link = findSupportedLink(messageLinkText(event.data.content)) || findSupportedLink(args.join(" "));
     if (!link) {
-      const prefix = context.appConfig.getConfig("prefix") || "!";
+      const prefix = context.appConfig.getConfig("prefix") || ".";
       await sendText(api, event, `💡 Cách dùng: ${prefix}autodow2 <link mạng xã hội được hỗ trợ>`);
       return;
     }
@@ -240,10 +231,10 @@ const command: GroupCommands = {
     if (/^(false|0|off)$/i.test(process.env["AUTODOW2_AUTO"]?.trim() || "")) return;
     if (!process.env["HEOHONG_API_KEY"]?.trim()) return;
     const message = event.data;
-    const text = messageText(message);
-    const prefix = context.appConfig.getConfig("prefix") || "!";
-    // Lệnh có prefix đã được MessageListener xử lý; tránh tải 2 lần.
-    if (text.trimStart().startsWith(prefix)) return;
+    const text = messageLinkText(message.data.content);
+    const prefix = context.appConfig.getConfig("prefix") || ".";
+    // Chỉ bỏ qua lệnh autodow2 đã được MessageListener xử lý.
+    if (commandTokens(message.data.content)[0] === prefix + "autodow2") return;
     const link = findSupportedLink(text);
     if (!link) return;
     try {

@@ -1,6 +1,6 @@
 KAIROZLBOT — HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG
 ==========================================
-Phiên bản module autodow2: 2.8.4
+Phiên bản module autodow2: 2.8.5
 Bản này hỗ trợ tự thiết lập tài khoản, FFmpeg tích hợp và trang QR
 có mật khẩu dùng trên Render. Xem mục 10 để triển khai Render.
 
@@ -38,6 +38,7 @@ Mở .env bằng trình soạn thảo và cấu hình:
     GEMINI_API_KEY=
     HEOHONG_API_KEY=YOUR_HEOHONG_API_KEY
     AUTODOW2_AUTO=true
+    BOT_ADMIN_IDS=
 
 - Thay YOUR_HEOHONG_API_KEY bằng API key Heohong của bạn.
 - GEMINI_API_KEY có thể để trống nếu không dùng tính năng AI.
@@ -109,10 +110,12 @@ Prefix của config.json đi kèm là dấu chấm (.).
 Dùng tài khoản Zalo khác nhắn tin với bot hoặc trong nhóm có bot:
 
     .menu
-    .autodow2 <link>
+    .uid
+    .autodow2 <chữ và link>
 
-Hoặc gửi trực tiếp link được hỗ trợ (TikTok, Facebook, SoundCloud...)
-nếu đã bật AUTODOW2_AUTO.
+Hoặc gửi tin nhắn bất kỳ có link được hỗ trợ (TikTok, Facebook, SoundCloud...)
+nếu đã bật AUTODOW2_AUTO. Chấp nhận tiêu đề, xuống dòng, hashtag, link preview.
+Bot chọn link hỗ trợ đầu tiên trong tin nhắn. Không tự tải tin do bot gửi.
 
 - Bot ưu tiên video/voice phát trực tiếp trong Zalo.
 - Video có tiếng không gửi thêm file nhạc riêng.
@@ -132,10 +135,16 @@ nếu đã bật AUTODOW2_AUTO.
 - Không cần npm install lại trừ khi thư viện thay đổi.
 - Cấu hình prefix, tên bot và quản trị viên:
       src/configs/config.json
-  Thay các UID admin mẫu trong trường admins bằng UID Zalo của người
-  quản trị mà bạn tin cậy. Không thêm UID của người lạ.
-  Role ADMIN của tài khoản bot và danh sách UID admins là hai thiết lập
-  khác nhau.
+  Từ tài khoản Zalo cá nhân KHÁC tài khoản đăng nhập bot, nhắn .uid cho bot.
+  Copy UID trả về và điền BOT_ADMIN_IDS trong .env hoặc Render Environment.
+  Nhiều UID cách nhau bằng dấu phẩy; phải giữ nguyên toàn bộ chữ số.
+  Khi BOT_ADMIN_IDS trống, bot dùng danh sách admins trong config.json
+  (mặc định []: chưa cấp quyền). Không cấp quyền cho tài khoản bot tự gửi.
+  Role ADMIN của tài khoản bot và danh sách UID admin là hai thiết lập khác nhau.
+  Chỉ admin được dùng .acc, .reload, .agent hoặc agent <yêu cầu quản lý>.
+  Reply Agent chỉ dành cho admin đã mở phiên. Lệnh .ai thông thường và
+  .autodow2 vẫn công khai theo role bot. Agent thực thi mã AI sinh ra nên
+  chỉ cấp admin cho người tin cậy. Khởi động lại sau khi đổi BOT_ADMIN_IDS.
 - Sao lưu riêng:
       .env
       src/configs/config.json
@@ -213,6 +222,7 @@ B. Environment
     HEOHONG_API_KEY=<api key của bạn>
     GEMINI_API_KEY=<để trống nếu không dùng AI>
     AUTODOW2_AUTO=true
+    BOT_ADMIN_IDS=<UID Zalo admin, lấy bằng .uid>
     QR_WEB_PASSWORD=<mật khẩu mạnh do bạn tự đặt, ít nhất 12 ký tự>
 
 Không đưa giá trị mật khẩu lên URL, log hoặc chia sẻ cho người lạ.

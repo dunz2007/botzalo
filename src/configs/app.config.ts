@@ -16,8 +16,8 @@ export class AppConfig {
   async initialize() {
     const defaultConfig = {
       botName: "ZCA",
-      prefix: "!",
-      admins: ["10001", "10002"],
+      prefix: ".",
+      admins: [],
       logging: ["info", "warn", "error", "debug", "success"],
       logMemoryUsage: {
         enabled: true,

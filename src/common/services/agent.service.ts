@@ -2,6 +2,7 @@ import { API, Message } from "zca-js";
 import { BotContext } from "../types";
 import { chat } from "./gemini.service";
 import { Content } from "@google/generative-ai";
+import { isAdminMessage } from "../../utils/admin-access.util";
 import { Logger } from "../../utils/logger.util";
 
 export interface AgentResponse {
@@ -575,10 +576,17 @@ LƯU Ý QUAN TRỌNG:
    */
   async processRequest(userInput: string) {
     try {
+      const parsed = JSON.parse(userInput);
+      const requestEvent = parsed?.type === "message" ? parsed.data : parsed;
+      if (!isAdminMessage(this.api, this.context, requestEvent)) {
+        return { success: false, response: "⛔ Chỉ admin được sử dụng AI Agent.", history: [] };
+      }
       // Phân tích yêu cầu
       const res = await this.analyzeUserRequest(userInput);
       const analysis = res.data;
-      Logger.debug("Analysis result:", analysis);
+      if (!isAdminMessage(this.api, this.context, requestEvent)) {
+        return { success: false, response: "⛔ Quyền AI Agent đã bị thu hồi.", history: [] };
+      }
 
       if (analysis.code && analysis.code.trim() !== "") {
         const functionBody = `
@@ -598,15 +606,15 @@ LƯU Ý QUAN TRỌNG:
           "event",
           functionBody
         );
-        asyncFunction(this.api, this.context, JSON.parse(userInput)).catch(
+        asyncFunction(this.api, this.context, requestEvent).catch(
           (err: any) => {
             this.api.sendMessage(
               {
                 msg: `❌ Đã xảy ra lỗi khi thực thi lệnh: ${err.message}`,
-                quote: JSON.parse(userInput).data,
+                quote: requestEvent.data,
               },
-              JSON.parse(userInput).threadId,
-              JSON.parse(userInput).type
+              requestEvent.threadId,
+              requestEvent.type
             );
           }
         );

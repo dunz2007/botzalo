@@ -1,6 +1,7 @@
 import { API, Message } from "zca-js";
 import { BotContext, CommandModule } from "../../common/types";
 import { RoleBotEnum, RoleUserEnum } from "../../common";
+import { isAdminMessage, isPublicRole } from "../../utils/admin-access.util";
 
 export default {
   config: {
@@ -37,6 +38,7 @@ export default {
 
     // Duyệt qua tất cả commands đã load
     for (const [commandName, command] of commands) {
+      if (!isPublicRole(command.config.roleUser) && !isAdminMessage(api, context, event)) continue;
       const { name, description, usage, tag } = command.config;
       menuMessage += `🔹 Tên: ${name}\n`;
       menuMessage += `📝 Mô tả: ${description}\n`;
@@ -47,6 +49,6 @@ export default {
 
     menuMessage += "\n💬 Sử dụng các lệnh theo cú pháp được chỉ định ở trên.";
 
-    api.sendMessage(menuMessage, event.threadId);
+    api.sendMessage(menuMessage, event.threadId, event.type);
   },
 } as CommandModule;

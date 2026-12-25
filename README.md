@@ -132,27 +132,40 @@ npm run acc-cli    # CLI tool quản lý tài khoản
 
 ## 🎯 Danh sách lệnh
 
-### 🤖 AI Commands
-- `/ai <câu hỏi>` - Chat với Gemini AI
-- `/agent <yêu cầu>` - AI Agent thông minh với khả năng thực thi API và truy vấn database
+Prefix mặc định là dấu chấm `.`.
 
-### 🖼️ Image Commands  
-- `/4k` - Upscale hình ảnh (đang phát triển)
+### Người dùng thông thường
 
-### ⚙️ System Commands
-- `/menu` - Hiển thị danh sách lệnh
-- `/reload <handler_name>` - Reload handler cụ thể
+- `.uid` — Xem UID Zalo của chính người gửi.
+- `.menu` — Hiển thị danh sách lệnh.
+- `.ai <câu hỏi>` — Chat Gemini (không thực thi thao tác quản lý; cần cấu hình AI).
+- `.4k` — Upscale ảnh (đang phát triển).
+- `.autodow2 <chữ và link>` — Tải media, hoặc gửi tin nhắn bất kỳ có URL hỗ trợ khi bật AUTODOW2_AUTO.
 
-### 👥 Account Management
-- `/acc add` - Thêm tài khoản mới bằng QR
-- `/acc list` - Hiển thị danh sách tài khoản
-- `/acc runner` - Xem bot đang chạy
-- `/acc stop <id>` - Dừng bot theo ID
-- `/acc stopall` - Dừng tất cả bot
-- `/acc delete <id>` - Xóa tài khoản
-- `/acc extend <id> <days>` - Gia hạn tài khoản
-- `/acc role <id> <role>` - Thiết lập quyền (FREE/PRO/ADMIN)
-- `/acc help` - Hướng dẫn sử dụng
+### Chỉ admin được cấu hình
+
+Nhắn `.uid` **từ tài khoản Zalo cá nhân khác tài khoản đăng nhập bot**, rồi đặt UID trả về trong `.env` (hoặc Environment trên Render):
+
+```env
+BOT_ADMIN_IDS=UID_ZALO_ADMIN
+```
+
+Nhiều UID phân cách bằng dấu phẩy. Nếu biến trống, dùng danh sách chuỗi UID trong `src/configs/config.json` → `admins`; mặc định danh sách trống. Không tự cấp admin theo role bot, trưởng nhóm, phó nhóm hoặc tin tự gửi của bot. Chỉ tin nhắn văn bản thật từ UID cho phép mới có quyền quản lý. Khởi động lại sau khi thay đổi cấu hình.
+
+- `.reload` — Tải lại toàn bộ handler.
+- `.agent <yêu cầu>` hoặc `agent <yêu cầu>` — AI Agent có khả năng thực thi API và truy vấn database. Chỉ admin được cấp quyền và bot có role ADMIN; chỉ chủ phiên được reply tiếp. Agent không phải sandbox: chỉ cấp quyền cho người quản trị tin cậy.
+- `.acc add` — Thêm tài khoản mới bằng QR.
+- `.acc list` — Hiển thị danh sách tài khoản.
+- `.acc runner` — Xem bot đang chạy.
+- `.acc stop <id>` — Dừng bot theo ID.
+- `.acc stopall` — Dừng tất cả bot.
+- `.acc reload <id>` — Nạp lại tài khoản bot.
+- `.acc delete <id>` — Xóa tài khoản.
+- `.acc extend <id> <days>` — Gia hạn tài khoản.
+- `.acc role <id> <role>` — Thiết lập role bot (FREE/PRO/ADMIN).
+- `.acc help` — Hướng dẫn sử dụng.
+
+Các giới hạn role bot (FREE/PRO/ADMIN) và thời hạn sử dụng vẫn được áp dụng.
 
 ## 🛠 Cấu trúc dự án
 
@@ -301,10 +314,10 @@ MIT License - xem file [LICENSE](LICENSE) để biết thêm chi tiết.
 - **Hung071203** - *Initial work* - [GitHub](https://github.com/hung071203)
 
 > ⭐ Nếu dự án hữu ích, hãy cho một star nhé!
-### Tải media tự động — autodow2 v2.8.4 (Heohong)
+### Tải media tự động — autodow2 v2.8.5 (Heohong)
 
 Module `src/modules/commands/autodow2.ts` được HandlerManager nạp tự động
-(không cần sửa bộ lắng nghe). API metadata: `https://heohong.site/dowall`.
+qua bộ lắng nghe hỗ trợ nội dung chia sẻ nhiều dòng. API metadata: `https://heohong.site/dowall`.
 API key cũ AZIG không còn được sử dụng.
 
 1. Điền khóa API Heohong vào file `.env` có sẵn ở thư mục gốc:
@@ -327,8 +340,11 @@ API key cũ AZIG không còn được sử dụng.
    node -e "console.log(require('ffmpeg-static')); console.log(require('ffprobe-static').path)"
    npm start
    ```
-4. Gửi link từ tài khoản khác để tự tải hoặc dùng `.autodow2 <link>`
-   (thay dấu `.` bằng prefix đã cấu hình).
+4. Gửi tin nhắn chứa link từ tài khoản khác để tự tải, kể cả nội dung chia sẻ
+   có tiêu đề, nhiều dòng, hashtag hoặc preview. Hoặc dùng `.autodow2 <chữ và link>`.
+   Bot chọn URL nền tảng được hỗ trợ đầu tiên; không tải lặp đường dẫn cùng một
+   sự kiện. Tin tự gửi của bot không kích hoạt tự tải để tránh vòng lặp.
+   (Thay dấu `.` bằng prefix đã cấu hình.) Chỉ tải nội dung được phép sử dụng.
 
 #### Cấu trúc API được xử lý
 

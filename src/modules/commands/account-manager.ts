@@ -1,3 +1,4 @@
+import { requireAdmin } from "../../utils/admin-access.util";
 import {
   API,
   LoginQRCallbackEvent,
@@ -19,13 +20,13 @@ export default {
     name: "acc",
     version: "1.0.0",
     credits: "Hung dep trai",
-    description: "Upscale hình ảnh",
-    tag: "AI",
-    usage: "4k rep hình muốn upscale",
+    description: "Quản lý tài khoản bot (admin)",
+    tag: "Quản lý",
+    usage: "acc help",
     countDown: 1,
-    roleUser: RoleUserEnum.ALL,
+    roleUser: RoleUserEnum.ADMIN,
     roleBot: RoleBotEnum.FREE,
-    self: true, // Chỉ dành cho bot cá nhân
+    self: false, // Chỉ admin từ tài khoản khác được phép
   },
 
   run: async (
@@ -34,6 +35,7 @@ export default {
     event: Message,
     args: string[]
   ) => {
+    if (!(await requireAdmin(api, context, event))) return;
     try {
       // Kiểm tra xem có tham số nào không
       if (args.length === 0) {
